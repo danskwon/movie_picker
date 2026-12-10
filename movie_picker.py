@@ -1,4 +1,15 @@
-# starts blueprint and names it Movie. Class names start with a capital letter.
+# Step 3: SQLite, create the database and table
+# import sqlite3 loads Python's built-in SQLite tools. import always goes at the top of a file.
+import sqlite3
+
+# stores the database filename in a variable.
+# Capital letters mean "constant," a value that never changes while the program runs.
+# If you rename the file later, you change one line.
+DB_NAME = 'movies.db'
+
+
+# Step 1: The Movie class
+# start blueprint and names it Movie. Class names start with a capital letter.
 class Movie:
     # defines the setup method. self always comes first. then you list each piece of data a new movie needs.
     # watched and my_rating have defaults, so they go last. Python requires parameters without defaults to come before parameters with defaults.
@@ -14,7 +25,8 @@ class Movie:
         self.watched = watched
         self.my_rating = my_rating
 
-    # defines a method named get_tier. It takes only self because everything it needs is already stored on the movie.
+    # Step 2: Tier logic as a method
+    # define a method named get_tier. It takes only self because everything it needs is already stored on the movie.
     def get_tier(self):
         tomato_pass = self.tomatometer >= 60
         popcorn_pass = self.popcornmeter >= 60
@@ -29,12 +41,50 @@ class Movie:
             return 'Don\'t Watch'
 
 
+# Sample data with edge cases for Step 2
 movie1 = Movie('Paddington 2', 'Paul King', 99, 88, True, True, True)
 movie2 = Movie('Split Score', 'Test Director', 80, 40, False, True, False)
 movie3 = Movie('Friend Pick', 'Test Director', 30, 30, True, False, True)
 movie4 = Movie('Skip It', 'Test Director', 30, 30, False, False, False)
 
+# Testing get_tier method with edge cases from sample data above
 print(movie1.title, movie1.get_tier())
 print(movie2.title, movie2.get_tier())
 print(movie3.title, movie3.get_tier())
 print(movie4.title, movie4.get_tier())
+
+# Part of Step 3
+def create_table():
+    # opens the connection. If movies.db doesn't exist yet, SQLite creates it.
+    connection = sqlite3.connect(DB_NAME)
+    # makes the cursor you'll send commands through.
+    cursor = connection.cursor()
+    # - cursor.execute(''' ... ''') sends one SQL command.
+    # - The triple quotes ''' let a string span several lines, which keeps the SQL readable.
+    # - CREATE TABLE IF NOT EXISTS movies (...) creates the table, and the IF NOT EXISTS part makes it safe to run every time. Without it, the second run would crash because the table already exists.
+    # - id INTEGER PRIMARY KEY AUTOINCREMENT is a whole-number ID that SQLite assigns automatically (1, 2, 3...) so you never type it.
+    # - title TEXT NOT NULL means a text column that must have a value. NOT NULL blocks empty entries.
+    # - INTEGER columns hold whole numbers, including the 0/1 booleans.
+    # - DEFAULT 0 on watched and my_rating matches your Python defaults: unwatched, unrated.
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS movies (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            director TEXT NOT NULL,
+            tomatometer INTEGER NOT NULL,
+            popcornmeter INTEGER NOT NULL,
+            friend_rec INTEGER NOT NULL,
+            entertaining INTEGER NOT NULL,
+            uplifting INTEGER NOT NULL,
+            watched INTEGER NOT NULL DEFAULT 0,
+            my_rating INTEGER NOT NULL DEFAULT 0
+        )
+    ''')
+    # - connection.commit() saves the changes
+    connection.commit()
+    # - connection.close() closes the connection. Always close it when done
+    connection.close()
+
+
+create_table()
+print('Database ready')
