@@ -42,22 +42,32 @@ class Movie:
 
 
 # Sample data with edge cases for Step 2
-movie1 = Movie('Paddington 2', 'Paul King', 99, 88, True, True, True)
-movie2 = Movie('Split Score', 'Test Director', 80, 40, False, True, False)
-movie3 = Movie('Friend Pick', 'Test Director', 30, 30, True, False, True)
-movie4 = Movie('Skip It', 'Test Director', 30, 30, False, False, False)
+# movie1 = Movie('Paddington 2', 'Paul King', 99, 88, True, True, True)
+# movie2 = Movie('Split Score', 'Test Director', 80, 40, False, True, False)
+# movie3 = Movie('Friend Pick', 'Test Director', 30, 30, True, False, True)
+# movie4 = Movie('Skip It', 'Test Director', 30, 30, False, False, False)
 
 # Testing get_tier method with edge cases from sample data above
-print(movie1.title, movie1.get_tier())
-print(movie2.title, movie2.get_tier())
-print(movie3.title, movie3.get_tier())
-print(movie4.title, movie4.get_tier())
+# print(movie1.title, movie1.get_tier())
+# print(movie2.title, movie2.get_tier())
+# print(movie3.title, movie3.get_tier())
+# print(movie4.title, movie4.get_tier())
 
 # Part of Step 3
+# You'll use the same pattern every time you touch the database:
+# 1. connect
+# 2. cursor()
+# 3. execute (one or more times)
+# 4. commit (if you changed data)
+# 5. close
 def create_table():
     # opens the connection. If movies.db doesn't exist yet, SQLite creates it.
     connection = sqlite3.connect(DB_NAME)
     # makes the cursor you'll send commands through.
+    # cursor is the object that carries your SQL commands to the database and brings results back.
+    # connection.cursor() is a method call. It asks the connection object to
+    # build and return a cursor object, and cursor = stores it in a variable
+    # so you can use it on the next lines.
     cursor = connection.cursor()
     # - cursor.execute(''' ... ''') sends one SQL command.
     # - The triple quotes ''' let a string span several lines, which keeps the SQL readable.
@@ -86,5 +96,78 @@ def create_table():
     connection.close()
 
 
-create_table()
-print('Database ready')
+# More testing for Step 3
+# create_table()
+# print('Database ready')
+
+
+def save_movie(movie):
+    connection = sqlite3.connect(DB_NAME)
+    cursor = connection.cursor()
+    cursor.execute(
+        '''
+        INSERT INTO movies
+        (title, director, tomatometer, popcornmeter, friend_rec,
+         entertaining, uplifting, watched, my_rating)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''',
+        (
+            movie.title,
+            movie.director,
+            movie.tomatometer,
+            movie.popcornmeter,
+            int(movie.friend_rec),
+            int(movie.entertaining),
+            int(movie.uplifting),
+            int(movie.watched),
+            int(movie.my_rating),
+        ),
+    )
+    connection.commit()
+    connection.close()
+
+
+def load_movies():
+    connection = sqlite3.connect(DB_NAME)
+    cursor = connection.cursor()
+    cursor.execute(
+        '''
+        SELECT title, director, tomatometer, popcornmeter, friend_rec,
+               entertaining, uplifting, watched, my_rating
+        FROM movies
+        '''
+    )
+    # pulls all the results into a list of tuples, one tuple per movie, columns in the order you listed.
+    rows = cursor.fetchall()
+    # comes right after fetching, since we have the data and no longer need the connection.
+    connection. close()
+
+    movies = []
+    for row in rows:
+        movie = Movie(
+            row[0],
+            row[1],
+            row[2],
+            row[3],
+            bool(row[4]),
+            bool(row[5]),
+            bool(row[6]),
+            bool(row[7]),
+            row[8],
+        )
+        movies.append(movie)
+    return movies
+
+
+# creates the table (safe to repeat), saves one test movie, loads everything back, and prints each one.
+def main():
+    create_table()
+    save_movie(Movie('Paddington 2', 'Paul King', 99, 98, True, True, True))
+    movies = load_movies()
+    for movie in movies:
+        print(movie.title, movie.get_tier(), movie.friend_rec, movie.watched)
+
+
+# the guard and the call that starts the program.
+if __name__ == '__main__':
+    main()
