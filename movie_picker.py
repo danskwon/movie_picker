@@ -1,6 +1,7 @@
 # Step 3: SQLite, create the database and table
 # import sqlite3 loads Python's built-in SQLite tools. import always goes at the top of a file.
 import sqlite3
+import csv
 
 # stores the database filename in a variable.
 # Capital letters mean "constant," a value that never changes while the program runs.
@@ -159,13 +160,44 @@ def load_movies():
     return movies
 
 
-# creates the table (safe to repeat), saves one test movie, loads everything back, and prints each one.
+def movie_exists(title):
+    connection = sqlite3.connect(DB_NAME)
+    cursor = connection.cursor()
+    cursor.execute('SELECT 1 FROM movies WHERE title = ?', (title,))
+    found = cursor.fetchone()
+    connection.close()
+    return found is not None
+
+
+def import_from_csv(filename):
+    added = 0
+    skipped = 0
+    with open(filename, newline='', encoding='utf-8') as file:
+        reader = csv.DictReader(file)
+        for row in reader:
+            title = row['title'].strip()
+            if movie_exists(title):
+                skipped += 1
+                continue
+            movie = Movie(
+                title,
+                row['director'].strip(),
+                int(row['tomatometer']),
+                int(row['popcornmeter']),
+                row['friend_rec'].strip().lower() == 'yes',
+                row['entertaining'].strip().lower() == 'yes',
+                row['uplifting'].strip().lower() == 'yes',
+            )
+            save_movie(movie)
+            added += 1
+    print(f'Imported {added} movies, skipped {skipped} duplicates.')
+
+
 def main():
     create_table()
-    save_movie(Movie('Paddington 2', 'Paul King', 99, 98, True, True, True))
-    movies = load_movies()
-    for movie in movies:
-        print(movie.title, movie.get_tier(), movie.friend_rec, movie.watched)
+    import_from_csv('movies.csv')
+    for movie in load_movies():
+        print(movie.title, movie.get_tier())
 
 
 # the guard and the call that starts the program.
